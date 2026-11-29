@@ -104,6 +104,7 @@ export class SingleLayerGridRouter extends BaseSolver {
     for (const group of groupConnections(this.input.connections)) {
       const name =
         group.find((c) => c.rootConnectionName)?.rootConnectionName ??
+        group.find((c) => c.netConnectionName)?.netConnectionName ??
         group[0]!.name
       const net: Net = {
         name,
@@ -112,8 +113,15 @@ export class SingleLayerGridRouter extends BaseSolver {
         width: this.input.minTraceWidth,
       }
       for (const c of group) {
-        for (const alias of [name, c.name, ...(c.mergedConnectionNames ?? [])])
-          net.aliases.add(alias)
+        for (const alias of [
+          name,
+          c.name,
+          c.rootConnectionName,
+          c.netConnectionName,
+          ...(c.mergedConnectionNames ?? []),
+        ]) {
+          if (alias) net.aliases.add(alias)
+        }
         net.width = Math.max(
           net.width,
           c.nominalTraceWidth ??
@@ -141,6 +149,7 @@ export class SingleLayerGridRouter extends BaseSolver {
             return
           }
           if (p.pcb_port_id) net.aliases.add(p.pcb_port_id)
+          if (p.pointId) net.aliases.add(p.pointId)
           if (!net.points.some((q) => q.x === p.x && q.y === p.y))
             net.points.push(p)
         }

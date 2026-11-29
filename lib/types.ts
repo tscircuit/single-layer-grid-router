@@ -1,5 +1,9 @@
 export type Point = { x: number; y: number }
-export type Terminal = Point & { layer: string; pcb_port_id?: string }
+export type Terminal = Point & {
+  layer: string
+  pcb_port_id?: string
+  pointId?: string
+}
 export type Obstacle = {
   // Core types declare rect, but its runtime also emits oval (conservatively bounded as a rectangle).
   type: "rect"
@@ -15,6 +19,7 @@ export type Obstacle = {
 export type Connection = {
   name: string
   rootConnectionName?: string
+  netConnectionName?: string
   mergedConnectionNames?: string[]
   pointsToConnect: Terminal[]
   nominalTraceWidth?: number

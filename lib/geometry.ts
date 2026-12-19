@@ -36,8 +36,12 @@ export function simplify(points: Point[]): Point[] {
     if (i === 0 || i === points.length - 1) return true
     const a = points[i - 1]!
     const b = points[i + 1]!
+    const len1 = Math.hypot(p.x - a.x, p.y - a.y)
+    const len2 = Math.hypot(b.x - p.x, b.y - p.y)
+    if (len1 === 0 || len2 === 0) return false
     return (
-      Math.abs((p.x - a.x) * (b.y - p.y) - (p.y - a.y) * (b.x - p.x)) > 1e-9
+      Math.abs((p.x - a.x) * (b.y - p.y) - (p.y - a.y) * (b.x - p.x)) >
+      1e-9 * len1 * len2
     )
   })
 }

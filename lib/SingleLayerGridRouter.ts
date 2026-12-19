@@ -61,17 +61,37 @@ export class SingleLayerGridRouter extends BaseSolver {
 
   override _setup() {
     const b = this.input.bounds
+    const maxAttempts = this.options.maxAttempts ?? 16
+    const maxGridCells = this.options.maxGridCells ?? 1_000_000
+    const boardEdgeClearance =
+      this.input.minBoardEdgeClearance ?? this.clearance
+    const rawClearances = [
+      this.input.defaultObstacleMargin,
+      this.input.minTraceToPadEdgeClearance,
+      this.input.minTraceToHoleEdgeClearance,
+    ]
     if (
       !Number.isFinite(this.gridSize) ||
       this.gridSize <= 0 ||
       !Number.isFinite(this.clearance) ||
       this.clearance < 0 ||
+      !Number.isFinite(boardEdgeClearance) ||
+      boardEdgeClearance < 0 ||
+      rawClearances.some(
+        (v) => v !== undefined && (!Number.isFinite(v) || v < 0),
+      ) ||
       !Number.isFinite(this.input.minTraceWidth) ||
       this.input.minTraceWidth <= 0 ||
+      (this.input.nominalTraceWidth !== undefined &&
+        (!Number.isFinite(this.input.nominalTraceWidth) ||
+          this.input.nominalTraceWidth <= 0)) ||
       !Object.values(b).every(Number.isFinite) ||
       b.maxX <= b.minX ||
       b.maxY <= b.minY ||
-      (this.options.maxAttempts ?? 16) < 1
+      !Number.isInteger(maxAttempts) ||
+      maxAttempts < 1 ||
+      !Number.isInteger(maxGridCells) ||
+      maxGridCells < 1
     ) {
       this.fail("Invalid grid, bounds, width, clearance, or retry limit")
       return
@@ -82,7 +102,7 @@ export class SingleLayerGridRouter extends BaseSolver {
     }
     this.nx = Math.floor((b.maxX - b.minX) / this.gridSize + 1e-9) + 1
     this.ny = Math.floor((b.maxY - b.minY) / this.gridSize + 1e-9) + 1
-    if (this.nx * this.ny > (this.options.maxGridCells ?? 1_000_000)) {
+    if (this.nx * this.ny > maxGridCells) {
       this.fail("Grid exceeds maxGridCells; increase gridSize")
       return
     }
@@ -114,17 +134,16 @@ export class SingleLayerGridRouter extends BaseSolver {
       for (const c of group) {
         for (const alias of [name, c.name, ...(c.mergedConnectionNames ?? [])])
           net.aliases.add(alias)
-        net.width = Math.max(
-          net.width,
+        const requestedWidth =
           c.nominalTraceWidth ??
-            c.width ??
-            this.input.nominalTraceWidth ??
-            this.input.minTraceWidth,
-        )
-        if (!Number.isFinite(net.width)) {
+          c.width ??
+          this.input.nominalTraceWidth ??
+          this.input.minTraceWidth
+        if (!Number.isFinite(requestedWidth) || requestedWidth <= 0) {
           this.fail(`Invalid width for ${name}`)
           return
         }
+        net.width = Math.max(net.width, requestedWidth)
         for (const p of c.pointsToConnect) {
           if (
             p.layer !== this.layer ||
